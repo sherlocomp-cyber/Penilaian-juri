@@ -1,15 +1,15 @@
 import { go } from "../router.js";
 import { S, clearSession } from "../store.js";
-import { KRITERIA, KELAS, MAXSKOR } from "../config.js";
+import { KRITERIA, KELAS, MAXSKOR, PRESET } from "../config.js";
 import { listen, dbSet, TS } from "../fb.js";
 import { $, esc, header, toast, confirmBox } from "../ui.js";
 import { band } from "../util.js";
 
 export function renderJuri(app) {
-  const K = KRITERIA[S.session.k];
+  const K = KRITERIA[S.session.k], w = K.warna;
   app.innerHTML = `${header(esc(S.session.nama) + " · " + esc(K.nama), '<button class="out" id="lo">Keluar</button>')}
-  <div class="wrap">
-    <div class="card"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div></div>
+  <div class="wrap" style="--c:${w.main};--c-on:${w.on};--c-soft:${w.soft}">
+    <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div><div class="hint" id="prog"></div></div>
     <h3 style="margin:4px 2px 8px">Pilih kelas</h3>
     <div class="grid" id="kg"></div>
     <div id="panel" style="margin-top:16px"></div>
@@ -21,9 +21,11 @@ export function renderJuri(app) {
 
 function paintGrid() {
   const g = $("#kg"); if (!g) return;
+  const done = KELAS.filter(k => S.myScores[k] && S.myScores[k].locked).length;
+  $("#prog").textContent = `Sudah dinilai ${done} dari ${KELAS.length} kelas`;
   g.innerHTML = KELAS.map(k => {
     const n = S.myScores[k], d = S.drafts[k];
-    const label = n && n.locked ? "🔒 " + n.skor : d && d.dirty ? "draf" : "belum";
+    const label = n && n.locked ? "Nilai " + n.skor : d && d.dirty ? "draf" : "belum";
     return `<button class="kls ${n && n.locked ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}"><b>${k}</b><span>${label}</span></button>`;
   }).join("");
   g.querySelectorAll(".kls").forEach(b => (b.onclick = () => {
@@ -59,12 +61,14 @@ function paintPanel() {
   const dis = locked ? "disabled" : "";
   p.innerHTML = `<div class="card">
     <h2>Kelas ${kelas}</h2>
-    ${locked ? `<div class="lockbar">🔒 Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>` : ""}
+    ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>` : ""}
     <div class="score">
       <button class="arrow" id="dn" aria-label="Kurangi nilai" ${dis}>▼</button>
       <div class="num"><b id="sv">${d.skor}</b><span>dari ${MAXSKOR}</span></div>
       <button class="arrow" id="up" aria-label="Tambah nilai" ${dis}>▲</button>
     </div>
+    <div class="band" id="bd">${esc(band(d.skor))}</div>
+    <div class="presets" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" ${dis}>${v}</button>`).join("")}</div>
     <label>Pertimbangan penilaian</label>
     <div class="chips">${K.ind.map((x, i) => `<div class="ind"><span class="nm">${esc(x.l)}</span>
       <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" ${dis}>Baik</button>
@@ -73,20 +77,22 @@ function paintPanel() {
     <div class="autonote" id="an">${esc(autoText(d))}</div>
     <label for="mnl">Catatan manual (opsional)</label>
     <textarea id="mnl" ${dis} placeholder="Tulis catatan tambahan…">${esc(d.manual)}</textarea>
-    <div style="height:14px"></div>
-    ${locked ? "" : `<button class="btn spot" id="sv2">Simpan dan kunci nilai</button>`}
+    ${locked ? "" : `<div class="savebar"><button class="btn spot" id="sv2">Simpan dan kunci nilai</button></div>`}
   </div>`;
+  const marks = () => p.querySelectorAll(".presets button").forEach(b => b.classList.toggle("on", +b.dataset.v === d.skor));
+  marks();
   if (locked) return;
 
   const refresh = () => {
     d.dirty = true;
-    $("#sv").textContent = d.skor; $("#an").textContent = autoText(d);
+    $("#sv").textContent = d.skor; $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
     $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
-    paintGrid();
+    marks(); paintGrid();
   };
   $("#up").disabled = d.skor >= MAXSKOR;
   $("#up").onclick = () => { if (d.skor < MAXSKOR) { d.skor++; refresh(); } };
   $("#dn").onclick = () => { if (d.skor > 0) { d.skor--; refresh(); } };
+  p.querySelectorAll(".presets button").forEach(b => (b.onclick = () => { d.skor = +b.dataset.v; refresh(); }));
   p.querySelectorAll(".ind button").forEach(b => (b.onclick = () => {
     const i = b.dataset.i, v = b.classList.contains("b") ? "b" : "k";
     if (d.ind[i] === v) delete d.ind[i]; else d.ind[i] = v;
