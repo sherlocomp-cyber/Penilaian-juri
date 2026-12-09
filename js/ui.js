@@ -6,11 +6,12 @@ export const $ = (s, r = document) => r.querySelector(s);
 export { esc };
 
 export function toast(m) {
+  document.querySelectorAll(".toast").forEach(x => x.remove()); /* satu toast saja, tidak bertumpuk */
   const t = document.createElement("div");
   t.className = "toast"; t.textContent = m;
   t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3200);
+  setTimeout(() => t.remove(), 3800);
 }
 
 /* Dialog: fokus pindah ke tombol utama, Escape atau klik latar membatalkan, fokus kembali ke pemicu. */
@@ -47,6 +48,6 @@ export function header(sub, right = "") {
 export function mountStatus() {
   const e = document.getElementById("st");
   if (!e) { conn.onChange = null; return; }
-  const paint = () => { e.innerHTML = `<span class="dot ${conn.online ? "on" : ""}"></span>${conn.online ? "Tersambung ke Firebase (realtime)" : "Menyambung… nilai tetap aman di perangkat"}`; };
+  const paint = () => { e.innerHTML = `<span class="dot ${conn.online ? "on" : ""}"></span>${conn.online ? "Online · tersinkron otomatis" : "Menyambung… nilai tetap aman di perangkat"}`; };
   paint(); conn.onChange = paint;
 }
