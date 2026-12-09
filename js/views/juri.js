@@ -5,6 +5,13 @@ import { listen, dbSet, TS } from "../fb.js";
 import { $, esc, header, toast, confirmBox } from "../ui.js";
 import { band } from "../util.js";
 
+const sudah = k => !!(S.myScores[k] && S.myScores[k].locked);
+/* kelas berikutnya yang belum dinilai, mulai dari kelas sesudah yang sekarang */
+const berikut = kelas => {
+  const i = KELAS.indexOf(kelas), urut = [...KELAS.slice(i + 1), ...KELAS.slice(0, i)];
+  return urut.find(k => !sudah(k)) || null;
+};
+
 export function renderJuri(app) {
   const K = KRITERIA[S.session.k], w = K.warna;
   app.innerHTML = `${header(esc(S.session.nama) + " · " + esc(K.nama), '<button class="out" id="lo">Keluar</button>')}
@@ -21,12 +28,12 @@ export function renderJuri(app) {
 
 function paintGrid() {
   const g = $("#kg"); if (!g) return;
-  const done = KELAS.filter(k => S.myScores[k] && S.myScores[k].locked).length;
-  $("#prog").textContent = `Sudah dinilai ${done} dari ${KELAS.length} kelas`;
+  const done = KELAS.filter(sudah).length;
+  $("#prog").textContent = done === KELAS.length ? "Semua kelas sudah dinilai. Terima kasih!" : `Sudah dinilai ${done} dari ${KELAS.length} kelas`;
   g.innerHTML = KELAS.map(k => {
     const n = S.myScores[k], d = S.drafts[k];
-    const label = n && n.locked ? "Nilai " + n.skor : d && d.dirty ? "draf" : "belum";
-    return `<button class="kls ${n && n.locked ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}"><b>${k}</b><span>${label}</span></button>`;
+    const label = sudah(k) ? "Nilai " + n.skor : d && d.dirty ? "draf" : "belum";
+    return `<button class="kls ${sudah(k) ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}"><b>${k}</b><span>${label}</span></button>`;
   }).join("");
   g.querySelectorAll(".kls").forEach(b => (b.onclick = () => {
     S.cur = b.dataset.k; paintGrid(); paintPanel();
@@ -57,10 +64,10 @@ export function autoText(d) {
 function paintPanel() {
   const p = $("#panel"); if (!p || !S.cur) return;
   const kelas = S.cur, K = KRITERIA[S.session.k];
-  const saved = S.myScores[kelas], locked = !!(saved && saved.locked), d = getDraft(kelas);
+  const locked = sudah(kelas), d = getDraft(kelas), nx = berikut(kelas);
   const dis = locked ? "disabled" : "";
   p.innerHTML = `<div class="card">
-    <h2>Kelas ${kelas}</h2>
+    <div class="phead"><b>Kelas ${kelas}</b><span id="ps">${d.skor}</span></div>
     ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>` : ""}
     <div class="score">
       <button class="arrow" id="dn" aria-label="Kurangi nilai" ${dis}>▼</button>
@@ -69,15 +76,15 @@ function paintPanel() {
     </div>
     <div class="band" id="bd">${esc(band(d.skor))}</div>
     <div class="presets" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" ${dis}>${v}</button>`).join("")}</div>
-    <label>Pertimbangan penilaian</label>
+    <label>Tandai yang terlihat (boleh dilewati)</label>
     <div class="chips">${K.ind.map((x, i) => `<div class="ind"><span class="nm">${esc(x.l)}</span>
       <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" ${dis}>Baik</button>
       <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" ${dis}>Kurang</button></div>`).join("")}</div>
     <label>Catatan otomatis</label>
     <div class="autonote" id="an">${esc(autoText(d))}</div>
-    <label for="mnl">Catatan manual (opsional)</label>
-    <textarea id="mnl" ${dis} placeholder="Tulis catatan tambahan…">${esc(d.manual)}</textarea>
-    ${locked ? "" : `<div class="savebar"><button class="btn spot" id="sv2">Simpan dan kunci nilai</button></div>`}
+    <details class="more" ${d.manual ? "open" : ""}><summary>Tambah catatan sendiri (opsional)</summary>
+      <textarea id="mnl" ${dis} placeholder="Tulis catatan tambahan…">${esc(d.manual)}</textarea></details>
+    ${locked ? "" : `<div class="savebar"><button class="btn spot" id="sv2">Simpan${nx ? " dan lanjut ke " + nx : " dan kunci nilai"}</button></div>`}
   </div>`;
   const marks = () => p.querySelectorAll(".presets button").forEach(b => b.classList.toggle("on", +b.dataset.v === d.skor));
   marks();
@@ -85,7 +92,8 @@ function paintPanel() {
 
   const refresh = () => {
     d.dirty = true;
-    $("#sv").textContent = d.skor; $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
+    $("#sv").textContent = d.skor; $("#ps").textContent = d.skor;
+    $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
     $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
     marks(); paintGrid();
   };
@@ -110,7 +118,8 @@ function paintPanel() {
           locked: true, juri: S.session.nama, kriteria: S.session.k, ts: TS
         });
         delete S.drafts[kelas];
-        toast("Nilai kelas " + kelas + " tersimpan dan terkunci");
+        toast("Kelas " + kelas + " tersimpan" + (nx ? ". Lanjut ke " + nx : ""));
+        if (nx) { S.cur = nx; paintGrid(); paintPanel(); $("#panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
       } catch (x) { toast("Gagal menyimpan. Periksa koneksi."); }
     });
 }
