@@ -22,7 +22,7 @@ input,textarea,select{font:inherit;color:var(--ink)}
 .top h1{font-size:1.4rem}
 .top small{opacity:.92;display:block;margin-top:2px;font-weight:700}
 .top .who{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.top .out{background:rgba(255,255,255,.24);border:0;color:#fff;border-radius:12px;padding:9px 14px;font-weight:800}
+.top .out{background:rgba(255,255,255,.24);border:0;color:#fff;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:800}
 .status{font-size:.8rem;display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:700}
 .dot{width:9px;height:9px;border-radius:50%;background:#FFC400}
 .dot.on{background:#4ADE80}
@@ -41,6 +41,8 @@ label{font-weight:800;display:block;margin:12px 0 6px}
 input[type=text],input[type=password],input[type=tel],select,textarea{width:100%;padding:13px;border:2px solid var(--line);border-radius:13px;background:#FFFDF6}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid #7C3AED;outline-offset:2px}
 textarea{min-height:84px;resize:vertical}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 0;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--curtain)}
 
 /* tombol */
 .btn{border:0;border-radius:14px;padding:14px 18px;font-weight:800;background:var(--curtain);color:#fff;width:100%;min-height:48px;box-shadow:0 3px 0 rgba(38,32,74,.22)}
@@ -66,6 +68,10 @@ textarea{min-height:84px;resize:vertical}
 .krit .cnt{margin-left:auto;font-size:.85rem;color:var(--mute)}
 .krit label:has(input:checked){border-color:var(--curtain);background:var(--c-soft)}
 
+/* daftar semua kelas (lipat) */
+.allcls{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:4px 14px;margin-bottom:12px}
+.allcls summary{cursor:pointer;font-weight:800;padding:10px 0;min-height:44px}
+
 /* grid kelas */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 @media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -76,6 +82,14 @@ textarea{min-height:84px;resize:vertical}
 .kls.done{background:var(--okbg);border-color:var(--ok)}
 .kls.done span{color:var(--ok)}
 .kls.sel{border-color:var(--c);background:var(--c-soft);box-shadow:0 0 0 3px var(--c)}
+
+/* bilah kelas: kelas yang sedang dinilai, besar dan jelas, dengan panah sebelumnya/berikutnya */
+.classbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.classbar .cn{flex:1;text-align:center}
+.classbar .cn b{display:block;font-family:'Fredoka';font-size:1.6rem;line-height:1.1}
+.classbar .cn small{color:var(--mute);font-weight:700}
+.classbar .nav{width:48px;height:48px;border-radius:50%;border:2px solid var(--c);background:#fff;color:var(--ink);font-size:1.6rem;font-weight:800;line-height:1}
+.classbar .nav:disabled{opacity:.3}
 
 /* skor: warna mengikuti kriteria juri */
 .score{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 12px}
@@ -90,6 +104,13 @@ textarea{min-height:84px;resize:vertical}
 .presets button{min-width:54px;min-height:46px;border:2px solid var(--c);background:#fff;color:var(--ink);border-radius:14px;font-weight:800;font-size:1.05rem}
 .presets button.on{background:var(--c);color:var(--c-on)}
 .krit-head{border-left:8px solid var(--c);background:var(--c-soft)}
+
+/* dock: nilai + tombol simpan selalu terlihat saat daftar indikator digulir */
+.dock{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;margin-top:14px;padding:10px;background:var(--card);border:3px solid var(--c);border-radius:22px;box-shadow:0 6px 18px rgba(38,32,74,.18)}
+.dock .score{margin:0 0 10px;gap:12px}
+.dock .arrow{width:56px;height:56px}
+.dock .num{min-width:128px;padding:2px 10px}
+.dock .num b{font-size:2.6rem}
 
 /* indikator & catatan */
 .chips{display:grid;gap:8px}
