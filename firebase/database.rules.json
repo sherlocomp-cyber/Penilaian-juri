@@ -1,0 +1,49 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "juri": {
+      ".read": true,
+      ".validate": "newData.numChildren() <= 12",
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['nama','kriteria','pin'])",
+        "nama":     { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 60" },
+        "kriteria": { ".validate": "newData.isString() && newData.val().matches(/^k[1-4]$/)" },
+        "pin":      { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "dibuat":   { ".validate": "newData.isNumber()" },
+        "$other":   { ".validate": false }
+      }
+    },
+
+    "slot": {
+      ".read": true,
+      "$k": {
+        ".write": true,
+        ".validate": "$k.matches(/^k[1-4]$/) && newData.numChildren() <= 3",
+        "$id": { ".validate": "newData.val() === true" }
+      }
+    },
+
+    "nilai": {
+      ".read": true,
+      "$jid": {
+        ".write": "!newData.exists()",
+        "$kelas": {
+          ".write": "!data.exists() || data.child('locked').val() === false",
+          ".validate": "$kelas.matches(/^[1-6][AB]$/) && newData.hasChildren(['skor','locked'])",
+          "skor":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 25" },
+          "locked":   { ".write": true, ".validate": "newData.isBoolean()" },
+          "ind":      { "$i": { ".validate": "newData.val() === 'b' || newData.val() === 'k'" } },
+          "otomatis": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "manual":   { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "juri":     { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "kriteria": { ".validate": "newData.isString() && newData.val().matches(/^k[1-4]$/)" },
+          "ts":       { ".validate": "newData.isNumber()" },
+          "$other":   { ".validate": false }
+        }
+      }
+    }
+  }
+}
