@@ -11,8 +11,8 @@ export function setSession(s) {
   S.session = s;
   localStorage.setItem("juri_session", JSON.stringify(s));
 }
+/* Keluar tidak lagi menghapus draf di perangkat: draf per juri tetap ada dan dimuat lagi saat juri yang sama masuk. */
 export function clearSession() {
-  if (S.session && S.session.id) { try { localStorage.removeItem(kunciDraf(S.session.id)); } catch (e) {} }
   S.session = null; S.drafts = {}; S.cur = null; S.myScores = {};
   localStorage.removeItem("juri_session");
 }
