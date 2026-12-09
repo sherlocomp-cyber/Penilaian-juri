@@ -1,18 +1,20 @@
 import { go } from "../router.js";
 import { S, setSession } from "../store.js";
-import { dbOnce } from "../fb.js";
-import { $, header } from "../ui.js";
+import { listen, dbOnce } from "../fb.js";
+import { $, esc, header } from "../ui.js";
 import { hashPin } from "../util.js";
 import { ADMIN_CODE, VERSION } from "../config.js";
 import { log } from "../debug.js";
 
 export function renderMasuk(app) {
+  let daftar = {};
   app.innerHTML = `${header("Untuk juri dan admin")}
   <div class="wrap">
     <div class="card">
       <h2>Masuk sebagai juri</h2>
-      <label for="mn">Nama lengkap</label><input type="text" id="mn" autocomplete="off">
-      <label for="mp">PIN 4 angka</label><input type="password" id="mp" inputmode="numeric" maxlength="4" pattern="[0-9]*">
+      <label for="mn">Pilih nama juri</label>
+      <select id="mn"><option value="">Memuat daftar juri…</option></select>
+      <label for="mp">PIN 4 angka</label><input type="password" id="mp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off">
       <p class="err" id="me" hidden></p>
       <div style="height:14px"></div>
       <button class="btn" id="mgo">Masuk</button>
@@ -24,17 +26,30 @@ export function renderMasuk(app) {
 
   $("#mdf").onclick = () => go("daftar");
   $("#madm").onclick = adminLogin;
+
+  /* daftar nama diambil realtime, jadi juri yang baru mendaftar langsung muncul */
+  const isiDaftar = () => {
+    const sel = $("#mn"); if (!sel) return;
+    const pilih = sel.value || localStorage.getItem("juri_terakhir") || "";
+    const ids = Object.keys(daftar).sort((a, b) => daftar[a].nama.localeCompare(daftar[b].nama, "id"));
+    sel.innerHTML = ids.length
+      ? `<option value="">— Pilih nama —</option>` + ids.map(id => `<option value="${esc(id)}">${esc(daftar[id].nama)}</option>`).join("")
+      : `<option value="">Belum ada juri terdaftar</option>`;
+    if (daftar[pilih]) { sel.value = pilih; $("#mp").focus(); }
+  };
+  listen("juri", v => { daftar = v || {}; isiDaftar(); });
+
   const submit = async () => {
-    const nama = $("#mn").value.trim(), pin = $("#mp").value.trim(), e = $("#me");
+    const id = $("#mn").value, pin = $("#mp").value.trim(), e = $("#me");
     e.hidden = true;
     const fail = t => { e.textContent = t; e.hidden = false; };
-    if (!nama || !/^\d{4}$/.test(pin)) return fail("Isi nama lengkap dan PIN 4 angka.");
+    if (!id || !/^\d{4}$/.test(pin)) return fail("Pilih nama juri dan isi PIN 4 angka.");
     try {
-      const all = (await dbOnce("juri")) || {};
-      const f = Object.entries(all).find(([, j]) => j.nama.toLowerCase() === nama.toLowerCase());
-      if (!f) return fail("Nama belum terdaftar. Pilih Daftar juri.");
-      if (f[1].pin !== hashPin(pin)) { log("warn", "PIN salah untuk " + f[1].nama); return fail("PIN salah."); }
-      setSession({ id: f[0], nama: f[1].nama, k: f[1].kriteria });
+      const j = daftar[id] || (await dbOnce("juri/" + id));
+      if (!j) return fail("Nama tidak ditemukan. Muat ulang halaman.");
+      if (j.pin !== hashPin(pin)) { log("warn", "PIN salah untuk " + j.nama); return fail("PIN salah."); }
+      localStorage.setItem("juri_terakhir", id);
+      setSession({ id, nama: j.nama, k: j.kriteria });
       go("juri");
     } catch (x) {
       fail("Gagal terhubung ke database. Periksa internet dan Rules Firebase (buka ?debug=1 untuk detail).");
