@@ -4,14 +4,14 @@ export const S = {
   myScores: {},   // nilai juri yang sedang login, dari Firebase
   cur: null,      // kelas yang sedang dibuka
   drafts: {},     // draf nilai yang belum disimpan, per kelas
-  admin: { juri: {}, nilai: {}, tab: "rekap", fk: "", ff: "" }
+  admin: { juri: {}, nilai: {}, tab: "ringkasan", fk: "", ff: "" }
 };
 
 export function setSession(s) {
   S.session = s;
   localStorage.setItem("juri_session", JSON.stringify(s));
 }
-/* Keluar tidak lagi menghapus draf di perangkat: draf per juri tetap ada dan dimuat lagi saat juri yang sama masuk. */
+/* Keluar tidak menghapus draf di perangkat: draf per juri tetap ada dan dimuat lagi saat juri yang sama masuk. */
 export function clearSession() {
   S.session = null; S.drafts = {}; S.cur = null; S.myScores = {};
   localStorage.removeItem("juri_session");
