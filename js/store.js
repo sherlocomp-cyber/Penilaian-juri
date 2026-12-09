@@ -12,6 +12,22 @@ export function setSession(s) {
   localStorage.setItem("juri_session", JSON.stringify(s));
 }
 export function clearSession() {
+  if (S.session && S.session.id) { try { localStorage.removeItem(kunciDraf(S.session.id)); } catch (e) {} }
   S.session = null; S.drafts = {}; S.cur = null; S.myScores = {};
   localStorage.removeItem("juri_session");
+}
+
+/* Draf disimpan di perangkat supaya tidak hilang bila halaman dimuat ulang atau HP terkunci. */
+const kunciDraf = id => "juri_draf_" + id;
+
+export function loadDrafts(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(kunciDraf(id)) || "{}");
+    S.drafts = v && typeof v === "object" ? v : {};
+  } catch (e) { S.drafts = {}; }
+}
+
+export function saveDrafts() {
+  if (!S.session || !S.session.id) return;
+  try { localStorage.setItem(kunciDraf(S.session.id), JSON.stringify(S.drafts)); } catch (e) { /* penyimpanan penuh atau diblokir: abaikan */ }
 }
