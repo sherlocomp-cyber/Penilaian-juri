@@ -1,11 +1,15 @@
 /* Konfigurasi utama aplikasi. Ubah di sini, bukan di tempat lain. */
-export const VERSION = "1.9.0";
+export const VERSION = "1.9.1";
 
 // Database Firebase Realtime
 export const DB_URL = "https://juri-lomba-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
 // Kode admin sederhana (terlihat di source code, ini pengaman ringan)
 export const ADMIN_CODE = "gurumiku";
+
+/* Identitas di kop laporan PDF. Kosongkan sebuah isian untuk menyembunyikannya.
+   logo: alamat gambar di repo (mis. "img/logo.png") atau data URL. Kosong = tanpa logo. */
+export const LAPORAN = { lembaga: "MI Khoiru Ummah", acara: "Pentas Seni", logo: "" };
 
 export const MAXSKOR = 25;        // nilai maksimal per kriteria
 export const MAXJURI = 3;         // juri per kriteria
