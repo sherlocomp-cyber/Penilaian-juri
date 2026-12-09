@@ -6,14 +6,24 @@ import { hashPin } from "../util.js";
 import { ADMIN_CODE, VERSION } from "../config.js";
 import { log } from "../debug.js";
 
+/* Salinan daftar nama disimpan di perangkat: dropdown langsung terisi walau internet lambat. */
+const KUNCI_DAFTAR = "juri_daftar";
+function bacaCache() {
+  try { const v = JSON.parse(localStorage.getItem(KUNCI_DAFTAR) || "{}"); return v && typeof v === "object" ? v : {}; }
+  catch (e) { return {}; }
+}
+function simpanCache(d) { try { localStorage.setItem(KUNCI_DAFTAR, JSON.stringify(d)); } catch (e) {} }
+
 export function renderMasuk(app) {
-  let daftar = {};
+  let daftar = bacaCache();
+  let tersambung = false;
   app.innerHTML = `${header("Untuk juri dan admin")}
   <div class="wrap">
     <div class="card">
       <h2>Masuk sebagai juri</h2>
       <label for="mn">Pilih nama juri</label>
       <select id="mn"><option value="">Memuat daftar juri…</option></select>
+      <p class="hint" id="mh" hidden></p>
       <label for="mp">PIN 4 angka</label><input type="password" id="mp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off">
       <p class="err" id="me" hidden></p>
       <div style="height:14px"></div>
@@ -27,17 +37,36 @@ export function renderMasuk(app) {
   $("#mdf").onclick = () => go("daftar");
   $("#madm").onclick = adminLogin;
 
-  /* daftar nama diambil realtime, jadi juri yang baru mendaftar langsung muncul */
+  const info = t => { const h = $("#mh"); if (!h) return; h.textContent = t || ""; h.hidden = !t; };
+
   const isiDaftar = () => {
     const sel = $("#mn"); if (!sel) return;
     const pilih = sel.value || localStorage.getItem("juri_terakhir") || "";
-    const ids = Object.keys(daftar).sort((a, b) => daftar[a].nama.localeCompare(daftar[b].nama, "id"));
+    const ids = Object.keys(daftar).filter(id => daftar[id] && daftar[id].nama)
+      .sort((a, b) => daftar[a].nama.localeCompare(daftar[b].nama, "id"));
     sel.innerHTML = ids.length
       ? `<option value="">— Pilih nama —</option>` + ids.map(id => `<option value="${esc(id)}">${esc(daftar[id].nama)}</option>`).join("")
-      : `<option value="">Belum ada juri terdaftar</option>`;
+      : `<option value="">${tersambung ? "Belum ada juri terdaftar" : "Memuat daftar juri…"}</option>`;
     if (daftar[pilih]) { sel.value = pilih; $("#mp").focus(); }
   };
-  listen("juri", v => { daftar = v || {}; isiDaftar(); });
+  isiDaftar();
+
+  /* daftar nama diambil realtime, jadi juri yang baru mendaftar langsung muncul */
+  listen("juri", v => {
+    tersambung = true;
+    daftar = v || {};
+    simpanCache(daftar);
+    info("");
+    isiDaftar();
+  });
+
+  /* bila 6 detik belum ada jawaban dari database, beri tahu dan sediakan jalan keluar */
+  setTimeout(() => {
+    if (tersambung || !$("#mn")) return;
+    info(Object.keys(daftar).length
+      ? "Koneksi lambat. Memakai daftar nama yang tersimpan di perangkat ini."
+      : "Daftar juri belum bisa dimuat. Periksa internet lalu muat ulang halaman.");
+  }, 6000);
 
   const submit = async () => {
     const id = $("#mn").value, pin = $("#mp").value.trim(), e = $("#me");
