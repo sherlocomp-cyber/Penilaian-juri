@@ -1,12 +1,13 @@
 import { go } from "../router.js";
 import { S, clearSession, loadDrafts, saveDrafts } from "../store.js";
-import { KRITERIA, KELAS, MAXSKOR, PRESET } from "../config.js";
+import { KRITERIA, MAXSKOR, PRESET } from "../config.js";
+import { URUTAN as KELAS } from "../rundown.js";
 import { listen, dbSet, TS } from "../fb.js";
 import { $, esc, header, toast, confirmBox } from "../ui.js";
 import { band } from "../util.js";
 
 const sudah = k => !!(S.myScores[k] && S.myScores[k].locked);
-/* kelas berikutnya yang belum dinilai, mulai dari kelas sesudah yang sekarang */
+/* kelas berikutnya yang belum dinilai menurut urutan rundown, mulai dari kelas sesudah yang sekarang */
 const berikut = kelas => {
   const i = KELAS.indexOf(kelas), urut = [...KELAS.slice(i + 1), ...KELAS.slice(0, i)];
   return urut.find(k => !sudah(k)) || null;
@@ -40,12 +41,18 @@ export function renderJuri(app) {
     <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div>
       <div class="meter" id="mtr" role="progressbar" aria-label="Kelas yang sudah dinilai" aria-valuemin="0" aria-valuemax="${KELAS.length}"><i></i></div>
       <div class="hint" id="prog"></div></div>
-    <h3 style="margin:4px 2px 8px">Pilih kelas</h3>
+    <h3 style="margin:4px 2px 2px">Pilih kelas</h3>
+    <div class="hint" style="margin:0 2px 8px">Urutan sesuai rundown. Ketuk kelas mana pun untuk melompat.</div>
     <div class="grid" id="kg"></div>
     <div id="panel" style="margin-top:16px"></div>
   </div>`;
   $("#lo").onclick = () => { clearSession(); go("masuk"); };
-  listen("nilai/" + S.session.id, v => { S.myScores = v || {}; paintGrid(); if (S.cur) paintPanel(); });
+  listen("nilai/" + S.session.id, v => {
+    S.myScores = v || {};
+    /* pertama kali dibuka: langsung ke kelas pertama (menurut rundown) yang belum dinilai */
+    if (!S.cur) S.cur = KELAS.find(k => !sudah(k)) || KELAS[0];
+    paintGrid(); paintPanel();
+  });
   paintGrid();
 }
 
