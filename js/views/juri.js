@@ -1,5 +1,5 @@
 import { go } from "../router.js";
-import { S, clearSession } from "../store.js";
+import { S, clearSession, loadDrafts, saveDrafts } from "../store.js";
 import { KRITERIA, KELAS, MAXSKOR, PRESET } from "../config.js";
 import { listen, dbSet, TS } from "../fb.js";
 import { $, esc, header, toast, confirmBox } from "../ui.js";
@@ -12,11 +12,34 @@ const berikut = kelas => {
   return urut.find(k => !sudah(k)) || null;
 };
 
+/* ikon gambar sendiri, satu gaya garis */
+const IKON = {
+  naik: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  turun: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const getar = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* tidak didukung */ } };
+
+/* tombol yang bisa ditahan untuk mengulang; Enter/Spasi lewat keyboard tetap satu langkah */
+function tahan(btn, fn) {
+  let t, i;
+  const stop = () => { clearTimeout(t); clearInterval(i); };
+  btn.onpointerdown = e => {
+    if (btn.disabled) return;
+    e.preventDefault(); fn();
+    t = setTimeout(() => { i = setInterval(fn, 90); }, 420);
+  };
+  ["pointerup", "pointercancel", "pointerleave"].forEach(n => btn.addEventListener(n, stop));
+  btn.onclick = e => { if (e.detail === 0) fn(); };
+}
+
 export function renderJuri(app) {
   const K = KRITERIA[S.session.k], w = K.warna;
+  loadDrafts(S.session.id);
   app.innerHTML = `${header(esc(S.session.nama) + " · " + esc(K.nama), '<button class="out" id="lo">Keluar</button>')}
   <div class="wrap" style="--c:${w.main};--c-on:${w.on};--c-soft:${w.soft}">
-    <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div><div class="hint" id="prog"></div></div>
+    <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div>
+      <div class="meter" id="mtr" role="progressbar" aria-label="Kelas yang sudah dinilai" aria-valuemin="0" aria-valuemax="${KELAS.length}"><i></i></div>
+      <div class="hint" id="prog"></div></div>
     <h3 style="margin:4px 2px 8px">Pilih kelas</h3>
     <div class="grid" id="kg"></div>
     <div id="panel" style="margin-top:16px"></div>
@@ -30,10 +53,11 @@ function paintGrid() {
   const g = $("#kg"); if (!g) return;
   const done = KELAS.filter(sudah).length;
   $("#prog").textContent = done === KELAS.length ? "Semua kelas sudah dinilai. Terima kasih!" : `Sudah dinilai ${done} dari ${KELAS.length} kelas`;
+  const m = $("#mtr"); m.setAttribute("aria-valuenow", done); m.firstElementChild.style.width = (done / KELAS.length * 100) + "%";
   g.innerHTML = KELAS.map(k => {
     const n = S.myScores[k], d = S.drafts[k];
     const label = sudah(k) ? "Nilai " + n.skor : d && d.dirty ? "draf" : "belum";
-    return `<button class="kls ${sudah(k) ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}"><b>${k}</b><span>${label}</span></button>`;
+    return `<button class="kls ${sudah(k) ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}" aria-pressed="${S.cur === k}"><b>${k}</b><span>${label}</span></button>`;
   }).join("");
   g.querySelectorAll(".kls").forEach(b => (b.onclick = () => {
     S.cur = b.dataset.k; paintGrid(); paintPanel();
@@ -83,16 +107,16 @@ function paintPanel() {
     <div class="phead"><b>Kelas ${kelas}</b><span id="ps">${d.skor}</span></div>
     ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>` : ""}
     <div class="score">
-      <button class="arrow" id="dn" aria-label="Kurangi nilai" ${dis}>▼</button>
+      <button class="arrow" id="dn" aria-label="Kurangi nilai" ${dis}>${IKON.turun}</button>
       <div class="num"><b id="sv">${d.skor}</b><span>dari ${MAXSKOR}</span></div>
-      <button class="arrow" id="up" aria-label="Tambah nilai" ${dis}>▲</button>
+      <button class="arrow" id="up" aria-label="Tambah nilai" ${dis}>${IKON.naik}</button>
     </div>
-    <div class="band" id="bd">${esc(band(d.skor))}</div>
-    <div class="presets" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" ${dis}>${v}</button>`).join("")}</div>
+    <div class="band" id="bd" role="status">${esc(band(d.skor))}</div>
+    <div class="presets" role="group" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" aria-pressed="false" ${dis}>${v}</button>`).join("")}</div>
     <label>Tandai yang terlihat (boleh dilewati)</label>
-    <div class="chips">${K.ind.map((x, i) => `<div class="ind"><span class="nm">${esc(x.l)}</span>
-      <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" ${dis}>Baik</button>
-      <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" ${dis}>Kurang</button></div>`).join("")}</div>
+    <div class="chips">${K.ind.map((x, i) => `<div class="ind" role="group" aria-label="${esc(x.l)}"><span class="nm">${esc(x.l)}</span>
+      <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "b"}" aria-label="${esc(x.l)}: baik" ${dis}>Baik</button>
+      <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "k"}" aria-label="${esc(x.l)}: kurang" ${dis}>Kurang</button></div>`).join("")}</div>
     <div class="hint" id="sg" style="margin-top:8px"></div>
     <label>Catatan otomatis</label>
     <div class="autonote" id="an">${esc(autoText(d))}</div>
@@ -100,12 +124,14 @@ function paintPanel() {
       <textarea id="mnl" ${dis} placeholder="Tulis catatan tambahan…">${esc(d.manual)}</textarea></details>
     ${locked ? "" : `<div class="savebar"><button class="btn spot" id="sv2">Simpan${nx ? " dan lanjut ke " + nx : " dan kunci nilai"}</button></div>`}
   </div>`;
-  const marks = () => p.querySelectorAll(".presets button").forEach(b => b.classList.toggle("on", +b.dataset.v === d.skor));
+  const marks = () => p.querySelectorAll(".presets button").forEach(b => {
+    const on = +b.dataset.v === d.skor; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
   marks();
   if (locked) return;
 
   const refresh = () => {
-    d.dirty = true;
+    d.dirty = true; saveDrafts();
     $("#sv").textContent = d.skor; $("#ps").textContent = d.skor;
     $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
     $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
@@ -115,32 +141,45 @@ function paintPanel() {
     const s = saran(d), e = $("#sg");
     if (!s) { e.textContent = "Tandai minimal 2 poin untuk melihat patokan nilai."; return; }
     e.innerHTML = `Patokan: ${s.b} Baik dari ${s.n} poin, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
-    $("#pk").onclick = () => { d.skor = s.mid; refresh(); };
+    $("#pk").onclick = () => { d.skor = s.mid; getar(); refresh(); };
   };
   paintSaran();
-  $("#up").disabled = d.skor >= MAXSKOR;
-  $("#up").onclick = () => { if (d.skor < MAXSKOR) { d.skor++; refresh(); } };
-  $("#dn").onclick = () => { if (d.skor > 0) { d.skor--; refresh(); } };
-  p.querySelectorAll(".presets button").forEach(b => (b.onclick = () => { d.skor = +b.dataset.v; refresh(); }));
+  $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
+  tahan($("#up"), () => { if (d.skor < MAXSKOR) { d.skor++; getar(); refresh(); } });
+  tahan($("#dn"), () => { if (d.skor > 0) { d.skor--; getar(); refresh(); } });
+  p.querySelectorAll(".presets button").forEach(b => (b.onclick = () => { d.skor = +b.dataset.v; getar(); refresh(); }));
   p.querySelectorAll(".ind button").forEach(b => (b.onclick = () => {
     const i = b.dataset.i, v = b.classList.contains("b") ? "b" : "k";
     if (d.ind[i] === v) delete d.ind[i]; else d.ind[i] = v;
     const row = b.parentElement;
-    row.querySelector(".b").classList.toggle("on", d.ind[i] === "b");
-    row.querySelector(".k").classList.toggle("on", d.ind[i] === "k");
-    refresh();
+    [["b", ".b"], ["k", ".k"]].forEach(([nilai, sel]) => {
+      const t = row.querySelector(sel), on = d.ind[i] === nilai;
+      t.classList.toggle("on", on); t.setAttribute("aria-pressed", on);
+    });
+    getar(); refresh();
   }));
-  $("#mnl").oninput = e => { d.manual = e.target.value; d.dirty = true; };
+  $("#mnl").oninput = e => { d.manual = e.target.value; d.dirty = true; saveDrafts(); };
   $("#sv2").onclick = () => confirmBox("Simpan nilai kelas " + kelas + "?",
     `Nilai <b>${d.skor}</b> akan terkunci dan tidak bisa diubah kecuali admin membuka kunci.`, "Simpan", async () => {
+      const tombol = $("#sv2"); if (tombol) tombol.disabled = true;
+      const kirim = dbSet(`nilai/${S.session.id}/${kelas}`, {
+        skor: d.skor, ind: d.ind, otomatis: autoText(d), manual: d.manual.trim(),
+        locked: true, juri: S.session.nama, kriteria: S.session.k, ts: TS
+      });
+      let lambat = false;
       try {
-        await dbSet(`nilai/${S.session.id}/${kelas}`, {
-          skor: d.skor, ind: d.ind, otomatis: autoText(d), manual: d.manual.trim(),
-          locked: true, juri: S.session.nama, kriteria: S.session.k, ts: TS
-        });
-        delete S.drafts[kelas];
-        toast("Kelas " + kelas + " tersimpan" + (nx ? ". Lanjut ke " + nx : ""));
-        if (nx) { S.cur = nx; paintGrid(); paintPanel(); $("#panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
-      } catch (x) { toast("Gagal menyimpan. Periksa koneksi."); }
+        /* tanpa internet, Firebase menunggu sambungan dan tidak menolak; beri kabar setelah 8 detik */
+        const r = await Promise.race([kirim.then(() => "ok"), new Promise(res => setTimeout(() => res("lama"), 8000))]);
+        lambat = r === "lama";
+      } catch (x) {
+        if ($("#sv2")) $("#sv2").disabled = false;
+        return toast("Gagal menyimpan. Periksa koneksi lalu coba lagi.");
+      }
+      delete S.drafts[kelas]; saveDrafts();
+      if (lambat) {
+        toast("Belum ada internet. Nilai terkirim otomatis saat tersambung, jangan tutup halaman.");
+        kirim.then(() => toast("Nilai kelas " + kelas + " sudah terkirim")).catch(() => toast("Nilai kelas " + kelas + " gagal terkirim. Simpan ulang."));
+      } else toast("Kelas " + kelas + " tersimpan" + (nx ? ". Lanjut ke " + nx : ""));
+      if (nx) { S.cur = nx; paintGrid(); paintPanel(); $("#panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
     });
 }
