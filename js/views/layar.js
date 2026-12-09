@@ -1,5 +1,7 @@
-/* Layar besar untuk proyektor: peringkat live, hanya baca. Buka dengan ?layar=1 */
-import { KEYS, KRITERIA, MAXSKOR } from "../config.js";
+/* Layar besar untuk proyektor: peringkat live, hanya baca. Buka dengan ?layar=1
+   Hanya admin: juri tidak boleh melihat nilai juri lain, jadi layar ini minta kode admin. */
+import { KEYS, KRITERIA, MAXSKOR, ADMIN_CODE } from "../config.js";
+import { S, setSession } from "../store.js";
 import { listen } from "../fb.js";
 import { $, esc } from "../ui.js";
 import { rekap, stats, urutkan } from "../data.js";
@@ -24,7 +26,23 @@ const STYLE = `<style>
 .lb a{color:#fff}
 </style>`;
 
+function gerbang(app) {
+  app.innerHTML = `<div class="wrap"><div class="card"><h2>Layar besar (khusus admin)</h2>
+    <p class="hint">Peringkat memuat nilai semua juri, jadi hanya admin yang boleh membukanya.</p>
+    <label for="lc">Kode admin</label><input type="password" id="lc" autocomplete="off">
+    <p class="err" id="le" hidden>Kode salah.</p><div style="height:12px"></div>
+    <button class="btn" id="lg">Buka layar besar</button>
+    <div style="height:8px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none" href="./">Kembali</a></div></div>`;
+  const ok = () => {
+    if ($("#lc").value.trim() === ADMIN_CODE) { setSession({ admin: true }); renderLayar(app); }
+    else $("#le").hidden = false;
+  };
+  $("#lg").onclick = ok;
+  $("#lc").onkeydown = e => { if (e.key === "Enter") ok(); };
+}
+
 export function renderLayar(app) {
+  if (!(S.session && S.session.admin)) return gerbang(app);
   let J = {}, N = {};
   const paint = () => {
     const st = stats(J, N), R = urutkan(rekap(J, N), "rank"), maks = MAXSKOR * KEYS.length;
