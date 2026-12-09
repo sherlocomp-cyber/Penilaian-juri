@@ -1,5 +1,5 @@
 /* Konfigurasi utama aplikasi. Ubah di sini, bukan di tempat lain. */
-export const VERSION = "1.8.0";
+export const VERSION = "1.9.0";
 
 // Database Firebase Realtime
 export const DB_URL = "https://juri-lomba-default-rtdb.asia-southeast1.firebasedatabase.app/";
