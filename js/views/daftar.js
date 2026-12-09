@@ -56,6 +56,7 @@ export function renderDaftar(app) {
       });
       if (!tx.committed) return fail(`Kriteria ini sudah penuh (${MAXJURI} juri). Pilih yang lain.`);
       await dbSet("juri/" + id, { nama, kriteria: pick, pin: hashPin(pin), dibuat: TS });
+      try { localStorage.setItem("juri_terakhir", id); } catch (e) {}
       setSession({ id, nama, k: pick });
       go("juri");
     } catch (x) {
