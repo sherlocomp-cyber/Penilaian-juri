@@ -1,0 +1,11 @@
+{
+  "name": "penilaian-juri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplikasi penilaian juri pentas seni (static site + Firebase Realtime DB)",
+  "scripts": {
+    "test": "node tests/data.test.js",
+    "start": "python3 -m http.server 8080"
+  }
+}
