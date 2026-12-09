@@ -17,8 +17,19 @@ function simpanCache(d) { try { localStorage.setItem(KUNCI_DAFTAR, JSON.stringif
 export function renderMasuk(app) {
   let daftar = bacaCache();
   let tersambung = false;
+  /* perangkat yang belum pernah dipakai masuk: tawarkan Daftar lebih dulu, form Masuk muncul bila diminta */
+  let baru = true;
+  try { baru = !localStorage.getItem("juri_terakhir"); } catch (e) {}
   app.innerHTML = `${header("Untuk juri dan admin")}
   <div class="wrap">
+    <div class="card" id="bs" ${baru ? "" : "hidden"}>
+      <h2>Selamat datang, juri</h2>
+      <p class="hint" style="margin:2px 0 14px">Daftar sekali dengan nama, kriteria, dan PIN. Setelah itu kamu langsung bisa menilai.</p>
+      <button class="btn" id="mdf2">Daftar sebagai juri baru</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost" id="mlg">Saya sudah terdaftar. Masuk</button>
+    </div>
+    <div id="lg" ${baru ? "hidden" : ""}>
     <div class="card">
       <h2>Masuk sebagai juri</h2>
       <label for="mn">Pilih nama juri</label>
@@ -33,10 +44,13 @@ export function renderMasuk(app) {
       <div style="height:8px"></div>
       <button class="btn ghost" id="mdf">Belum terdaftar? Daftar juri</button>
     </div>
+    </div>
     <div style="text-align:center"><button class="link" id="madm">Masuk admin</button><div class="hint">v${VERSION}</div></div>
   </div>`;
 
   $("#mdf").onclick = () => go("daftar");
+  $("#mdf2").onclick = () => go("daftar");
+  $("#mlg").onclick = () => { $("#bs").hidden = true; $("#lg").hidden = false; const mn = $("#mn"); if (mn) mn.focus(); };
   $("#madm").onclick = adminLogin;
   $("#mps").onchange = e => { $("#mp").type = e.target.checked ? "text" : "password"; };
 
