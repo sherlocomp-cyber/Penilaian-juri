@@ -1,0 +1,136 @@
+/* Lapisan desain v1.7 — dimuat setelah tema.css. Hanya gaya; markup dan logika tidak berubah.
+   Token di :root adalah satu-satunya tempat mengubah warna, radius, bayangan, dan jarak. */
+:root{
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --curtain:#2347E0; --curtain2:#3B6BF5; --spot:#F5B700; --spot-ink:#2B1F00;
+  --bg:#F5F7FB; --card:#fff; --ink:#0F172A; --mute:#566581; --line:#E3E8F1; --line-strong:#CBD5E5;
+  --ok:#0B7A55; --okbg:#E3F6EE; --bad:#C0213F; --badbg:#FDE8EC;
+  --c:var(--curtain); --c-soft:#E8EEFF; --c-on:#fff;
+  --r:16px; --r-sm:12px; --r-xs:10px;
+  --sh-1:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06);
+  --sh-2:0 4px 12px rgba(15,23,42,.08),0 2px 4px rgba(15,23,42,.05);
+  --sh-3:0 16px 40px rgba(15,23,42,.18);
+  --ring:0 0 0 3px rgba(35,71,224,.28);
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font);font-weight:700;letter-spacing:-.015em}
+h2{font-size:1.3rem} h3{font-size:1.05rem}
+.hint{color:var(--mute);font-size:.86rem}
+label{font-weight:600;font-size:.88rem;margin:14px 0 6px}
+
+/* header: tenang, tanpa konfeti */
+.top{background:linear-gradient(135deg,#142A8F,var(--curtain) 55%,var(--curtain2));border-radius:0 0 24px 24px;padding:18px 18px 22px;box-shadow:var(--sh-2)}
+.top h1{font-size:1.2rem;font-weight:700}
+.top small{font-weight:500;opacity:.85}
+.top .out{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:var(--r-xs);font-weight:600;min-height:40px;backdrop-filter:blur(6px)}
+.top .out:hover{background:rgba(255,255,255,.26)}
+.status{font-weight:600}
+
+/* kartu */
+.wrap{padding:var(--s4) var(--s4) 32px}
+.card{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1);padding:18px}
+.krit-head{border-left:0;border-top:4px solid var(--c);background:var(--card)}
+
+/* input */
+input[type=text],input[type=password],input[type=tel],select,textarea{border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:12px 14px;min-height:48px;transition:border-color .15s,box-shadow .15s}
+input:hover,textarea:hover,select:hover{border-color:#94A3C0}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--curtain);box-shadow:var(--ring)}
+button:focus-visible{outline:0;box-shadow:var(--ring)}
+
+/* tombol */
+.btn{border-radius:var(--r-sm);font-weight:600;min-height:50px;box-shadow:var(--sh-1);letter-spacing:.005em}
+.btn:hover{filter:brightness(1.06);box-shadow:var(--sh-2)}
+.btn:active{transform:scale(.985);box-shadow:var(--sh-1);filter:none}
+.btn.spot{background:var(--spot);color:var(--spot-ink)}
+.btn.ghost{background:#fff;border:1px solid var(--line-strong);color:var(--ink);box-shadow:none}
+.btn.ghost:hover{background:#F1F5FD}
+.btn.sm{border-radius:var(--r-xs);min-height:40px;font-weight:600}
+.btn:disabled{opacity:.45;box-shadow:none;filter:none}
+.link{color:var(--curtain);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* tab admin: segmented control */
+.tabs{background:#E9EEF8;border:0;border-radius:var(--r-sm);padding:4px;gap:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border-radius:var(--r-xs);font-weight:600;min-height:42px;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{background:#fff;color:var(--curtain);box-shadow:var(--sh-1)}
+.seg button{border:1px solid var(--line-strong);border-radius:var(--r-xs);font-weight:600}
+.seg button.on{background:var(--curtain);border-color:var(--curtain)}
+
+/* pilihan kriteria */
+.krit label{border:1px solid var(--line-strong);border-radius:var(--r-sm);font-weight:600;transition:border-color .15s,background .15s}
+.krit label:hover:not(.full){border-color:var(--curtain)}
+.krit label:has(input:checked){border-color:var(--curtain);background:var(--c-soft);box-shadow:inset 0 0 0 1px var(--curtain)}
+
+/* grid kelas */
+.grid{gap:10px}
+.kls{border:1px solid var(--line-strong);border-radius:var(--r-sm);box-shadow:var(--sh-1);min-height:66px;transition:transform .12s,box-shadow .15s,border-color .15s}
+.kls:hover{box-shadow:var(--sh-2);border-color:var(--c)}
+.kls:active{transform:scale(.97)}
+.kls b{font-family:var(--font);font-weight:700;font-size:1.2rem}
+.kls span{font-weight:600;font-size:.76rem}
+.kls.done{background:var(--okbg);border-color:#9AD9BD}
+.kls.sel{background:var(--c-soft);border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+
+/* skor */
+.phead{border-radius:var(--r-sm);font-family:var(--font);font-weight:700;font-size:1.05rem;box-shadow:var(--sh-2)}
+.phead span{font-size:1.4rem}
+.arrow{width:68px;height:68px;box-shadow:var(--sh-2);transition:transform .12s,box-shadow .15s}
+.arrow:active{transform:scale(.93);box-shadow:var(--sh-1)}
+.num{border:2px solid var(--c);border-radius:22px;background:var(--c-soft);min-width:132px}
+.num b{font-family:var(--font);font-weight:800;font-size:3.5rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num span{font-weight:600}
+.band{font-weight:700;color:var(--ink)}
+.presets button{border:1px solid var(--c);border-radius:var(--r-sm);font-weight:700;min-height:48px;min-width:56px}
+.presets button:active{transform:scale(.95)}
+
+/* indikator */
+.ind{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
+.ind .nm{font-weight:600}
+.ind button{border:1px solid var(--line-strong);border-radius:var(--r-xs);font-weight:600;min-height:44px;min-width:64px}
+.autonote{border:1px dashed var(--line-strong);border-radius:var(--r-sm);background:#F8FAFE}
+.lockbar{border:1px solid #9AD9BD;border-radius:var(--r-sm);font-weight:600}
+details.more{border:1px solid var(--line);border-radius:var(--r-sm)}
+.savebar{padding:10px;margin:14px -10px 0;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 40%);border-radius:var(--r)}
+
+/* progres */
+.meter{height:8px;border:0;background:#E3E8F1;border-radius:99px}
+.meter i{border-radius:99px;background:linear-gradient(90deg,var(--c),var(--curtain2))}
+
+/* statistik & peringkat */
+.stat{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1)}
+.stat b{font-family:var(--font);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-weight:600}
+.rk{border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sh-1)}
+.rk .no,.rk .kl,.rk .tot{font-family:var(--font);font-weight:700;font-variant-numeric:tabular-nums}
+.rk.top3 .no{background:var(--spot);color:var(--spot-ink)}
+
+/* tabel */
+.scroll{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1);-webkit-overflow-scrolling:touch}
+table{font-size:.88rem}
+th{background:#F1F5FD;color:var(--mute);font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+td,th{border-bottom:1px solid var(--line)}
+tbody tr:hover{background:#F8FAFE}
+tr:last-child td{border-bottom:0}
+.pill{font-weight:700}
+
+/* toast & dialog */
+.toast{background:var(--ink);border-radius:var(--r-sm);font-weight:600;box-shadow:var(--sh-3);animation:naik .22s ease-out}
+.modal{background:rgba(15,23,42,.5);backdrop-filter:blur(4px);animation:muncul .15s ease-out}
+.modal .box{border-radius:20px;box-shadow:var(--sh-3);animation:naik .2s ease-out}
+.modal .box h3{margin-bottom:2px}
+@keyframes naik{from{opacity:0;transform:translate(var(--tx,-50%),10px)}to{opacity:1;transform:translate(var(--tx,-50%),0)}}
+.modal .box{--tx:0}
+@keyframes muncul{from{opacity:0}to{opacity:1}}
+
+/* status kosong dan memuat */
+.empty{text-align:center;padding:32px 16px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.skel{border-radius:var(--r-sm);min-height:20px;background:linear-gradient(90deg,#E9EEF8 25%,#F4F7FC 50%,#E9EEF8 75%);background-size:200% 100%;animation:kilau 1.2s infinite}
+@keyframes kilau{to{background-position:-200% 0}}
+
+/* layar kecil dan besar */
+@media(max-width:380px){.arrow{width:60px;height:60px}.num{min-width:112px}.num b{font-size:3rem}.ind{flex-wrap:wrap}.ind .nm{flex-basis:100%}}
+@media(min-width:900px){.wrap{padding-top:24px}.card{padding:22px}}
+@media(prefers-reduced-motion:reduce){*,.toast,.modal,.modal .box,.skel{animation:none!important;transition:none!important}}
