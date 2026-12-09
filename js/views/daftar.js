@@ -1,6 +1,6 @@
 import { go } from "../router.js";
 import { setSession } from "../store.js";
-import { listen, dbOnce, dbSet, dbTx, newKey, TS } from "../fb.js";
+import { listen, dbOnce, dbSet, dbTx, dbRemove, newKey, TS } from "../fb.js";
 import { $, esc, header } from "../ui.js";
 import { hashPin } from "../util.js";
 import { KEYS, KRITERIA, MAXJURI, MAXJURI_TOTAL } from "../config.js";
@@ -16,8 +16,10 @@ export function renderDaftar(app) {
       <label for="dn">Nama lengkap</label><input type="text" id="dn" autocomplete="off">
       <label id="dkl">Kriteria yang kamu nilai</label>
       <div class="krit" id="dk" role="radiogroup" aria-labelledby="dkl"></div>
-      <p class="hint">Tiap kriteria maksimal ${MAXJURI} juri. Kriteria yang sudah penuh tidak bisa dipilih.</p>
-      <label for="dp">Buat PIN 4 angka</label><input type="password" id="dp" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+      <p class="hint">Tiap kriteria maksimal ${MAXJURI} juri. Kriteria yang sudah penuh tidak bisa dipilih. Pilihan ini hanya bisa diubah admin, jadi pastikan sesuai tugasmu.</p>
+      <label for="dp">Buat PIN 4 angka</label><input type="text" id="dp" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+      <label class="chk" for="dps"><input type="checkbox" id="dps" checked> Tampilkan PIN</label>
+      <p class="hint" style="margin:2px 0 0">Catat PIN ini. Lupa PIN? Minta admin untuk menggantinya.</p>
       <p class="err" id="de" role="alert" hidden></p>
       <div style="height:14px"></div>
       <button class="btn" id="dgo">Daftar dan mulai menilai</button>
@@ -25,6 +27,13 @@ export function renderDaftar(app) {
       <button class="btn ghost" id="dbk">Kembali</button>
     </div></div>`;
   $("#dbk").onclick = () => go("masuk");
+  $("#dps").onchange = e => { $("#dp").type = e.target.checked ? "text" : "password"; };
+
+  /* tombol menyebut pilihan kriteria supaya juri sadar apa yang akan didaftarkan */
+  const updBtn = () => {
+    const b = $("#dgo"); if (!b) return;
+    b.textContent = pick ? "Daftar sebagai juri " + KRITERIA[pick].nama : "Daftar dan mulai menilai";
+  };
 
   const paint = () => {
     $("#dk").innerHTML = KEYS.map(k => {
@@ -34,7 +43,8 @@ export function renderDaftar(app) {
         <span class="kt"><b>${esc(K.nama)}</b><small>${esc(K.desk)}</small></span>
         <span class="cnt">${!siap ? "Memuat…" : full ? "Penuh" : n + " / " + MAXJURI}</span></label>`;
     }).join("");
-    document.querySelectorAll("input[name=kr]").forEach(r => (r.onchange = () => (pick = r.value)));
+    document.querySelectorAll("input[name=kr]").forEach(r => (r.onchange = () => { pick = r.value; updBtn(); }));
+    updBtn();
   };
   listen("slot", v => { v = v || {}; KEYS.forEach(k => (slotCount[k] = Object.keys(v[k] || {}).length)); siap = true; paint(); });
   paint();
@@ -59,7 +69,13 @@ export function renderDaftar(app) {
         cur[id] = true; return cur;
       });
       if (!tx.committed) return fail(`Kriteria ini sudah penuh (${MAXJURI} juri). Pilih yang lain.`);
-      await dbSet("juri/" + id, { nama, kriteria: pick, pin: hashPin(pin), dibuat: TS });
+      try {
+        await dbSet("juri/" + id, { nama, kriteria: pick, pin: hashPin(pin), dibuat: TS });
+      } catch (err) {
+        /* data juri gagal tersimpan: lepaskan slot yang sudah diklaim agar tidak terkunci sia-sia */
+        try { await dbRemove(`slot/${pick}/${id}`); } catch (e2) { /* biarkan, error asli ditampilkan */ }
+        throw err;
+      }
       try { localStorage.setItem("juri_terakhir", id); } catch (e) {}
       setSession({ id, nama, k: pick });
       go("juri");
