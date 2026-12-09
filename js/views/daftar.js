@@ -1,0 +1,65 @@
+import { go } from "../router.js";
+import { setSession } from "../store.js";
+import { listen, dbOnce, dbSet, dbTx, newKey, TS } from "../fb.js";
+import { $, esc, header } from "../ui.js";
+import { hashPin } from "../util.js";
+import { KEYS, KRITERIA, MAXJURI, MAXJURI_TOTAL } from "../config.js";
+
+export function renderDaftar(app) {
+  const slotCount = {};
+  let pick = null;
+  app.innerHTML = `${header("Daftar juri baru")}
+  <div class="wrap">
+    <div class="card">
+      <label for="dn">Nama lengkap</label><input type="text" id="dn" autocomplete="off">
+      <label>Kriteria yang kamu nilai</label>
+      <div class="krit" id="dk"></div>
+      <p class="hint">Tiap kriteria maksimal ${MAXJURI} juri. Kriteria yang sudah penuh tidak bisa dipilih.</p>
+      <label for="dp">Buat PIN 4 angka</label><input type="password" id="dp" inputmode="numeric" maxlength="4">
+      <p class="err" id="de" hidden></p>
+      <div style="height:14px"></div>
+      <button class="btn" id="dgo">Daftar dan mulai menilai</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost" id="dbk">Kembali</button>
+    </div></div>`;
+  $("#dbk").onclick = () => go("masuk");
+
+  const paint = () => {
+    $("#dk").innerHTML = KEYS.map(k => {
+      const n = slotCount[k] || 0, full = n >= MAXJURI;
+      return `<label class="${full ? "full" : ""}"><input type="radio" name="kr" value="${k}" ${full ? "disabled" : ""} ${pick === k ? "checked" : ""}>
+        <span>${esc(KRITERIA[k].nama)}</span><span class="cnt">${full ? "Penuh" : n + " / " + MAXJURI + " juri"}</span></label>`;
+    }).join("");
+    document.querySelectorAll("input[name=kr]").forEach(r => (r.onchange = () => (pick = r.value)));
+  };
+  listen("slot", v => { v = v || {}; KEYS.forEach(k => (slotCount[k] = Object.keys(v[k] || {}).length)); paint(); });
+  paint();
+
+  $("#dgo").onclick = async () => {
+    const nama = $("#dn").value.trim().replace(/\s+/g, " "), pin = $("#dp").value.trim(), e = $("#de");
+    e.hidden = true;
+    const fail = t => { e.textContent = t; e.hidden = false; $("#dgo").disabled = false; };
+    if (nama.length < 3) return fail("Isi nama lengkap.");
+    if (!pick) return fail("Pilih satu kriteria.");
+    if (!/^\d{4}$/.test(pin)) return fail("PIN harus 4 angka.");
+    $("#dgo").disabled = true;
+    try {
+      const all = (await dbOnce("juri")) || {};
+      if (Object.values(all).some(j => j.nama.toLowerCase() === nama.toLowerCase())) return fail("Nama ini sudah terdaftar. Gunakan Masuk.");
+      if (Object.keys(all).length >= MAXJURI_TOTAL) return fail(`Jumlah juri sudah penuh (${MAXJURI_TOTAL}).`);
+      const id = newKey("juri");
+      // transaksi: klaim slot secara atomik agar tidak melebihi batas saat daftar bersamaan
+      const tx = await dbTx("slot/" + pick, cur => {
+        cur = cur || {};
+        if (Object.keys(cur).length >= MAXJURI) return; // batalkan
+        cur[id] = true; return cur;
+      });
+      if (!tx.committed) return fail(`Kriteria ini sudah penuh (${MAXJURI} juri). Pilih yang lain.`);
+      await dbSet("juri/" + id, { nama, kriteria: pick, pin: hashPin(pin), dibuat: TS });
+      setSession({ id, nama, k: pick });
+      go("juri");
+    } catch (x) {
+      fail("Gagal mendaftar. Periksa koneksi dan Rules Firebase (buka ?debug=1 untuk detail).");
+    }
+  };
+}
