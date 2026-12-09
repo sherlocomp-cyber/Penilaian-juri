@@ -11,9 +11,29 @@ th{background:#E0EDFF}
 .btn,.arrow{box-shadow:0 3px 0 rgba(16,38,74,.25)}
 .toast{background:#10264A}
 .modal{background:rgba(16,38,74,.55)}
-/* kepala panel lekat: kelas dan nilai selalu terlihat saat menggulir */
 .phead{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;
   background:var(--c);color:var(--c-on);border-radius:14px;padding:10px 16px;margin:-4px 0 12px;font-family:'Fredoka',sans-serif;font-size:1.15rem}
 .phead span{font-size:1.5rem}
 details.more{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
 details.more summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44px}
+
+/* admin: ringkasan angka dan papan peringkat */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font-family:'Fredoka',sans-serif;font-size:1.9rem;line-height:1.1;color:var(--curtain)}
+.stat span{font-size:.82rem;font-weight:800;color:var(--mute)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 10px;font-size:.85rem;font-weight:800}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:0 0 auto;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:8px 14px;font-weight:800;min-height:40px}
+.seg button.on{background:var(--curtain);border-color:var(--curtain);color:#fff}
+.rk{display:grid;grid-template-columns:44px 52px 1fr 64px;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.rk .no{font-family:'Fredoka',sans-serif;font-size:1.5rem;text-align:center;color:var(--mute)}
+.rk.top3 .no{background:#FFC400;color:#3B2A00;border-radius:12px}
+.rk .kl{font-family:'Fredoka',sans-serif;font-size:1.35rem}
+.rk .tot{text-align:right;font-family:'Fredoka',sans-serif;font-size:1.4rem}
+.bar{display:flex;height:16px;border-radius:8px;background:#E8F0FB;overflow:hidden}
+.bar i{display:block;height:100%}
+.rk .hint{margin-top:3px}
+@media(max-width:480px){.rk{grid-template-columns:36px 44px 1fr 52px;gap:8px;padding:9px}}
