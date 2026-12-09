@@ -25,6 +25,8 @@ export function renderMasuk(app) {
       <select id="mn"><option value="">Memuat daftar juri…</option></select>
       <p class="hint" id="mh" hidden></p>
       <label for="mp">PIN 4 angka</label><input type="password" id="mp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off">
+      <label class="chk" for="mps"><input type="checkbox" id="mps"> Tampilkan PIN</label>
+      <p class="hint" style="margin:2px 0 0">Lupa PIN? Minta admin untuk menggantinya.</p>
       <p class="err" id="me" hidden></p>
       <div style="height:14px"></div>
       <button class="btn" id="mgo">Masuk</button>
@@ -36,6 +38,7 @@ export function renderMasuk(app) {
 
   $("#mdf").onclick = () => go("daftar");
   $("#madm").onclick = adminLogin;
+  $("#mps").onchange = e => { $("#mp").type = e.target.checked ? "text" : "password"; };
 
   const info = t => { const h = $("#mh"); if (!h) return; h.textContent = t || ""; h.hidden = !t; };
 
@@ -76,7 +79,7 @@ export function renderMasuk(app) {
     try {
       const j = daftar[id] || (await dbOnce("juri/" + id));
       if (!j) return fail("Nama tidak ditemukan. Muat ulang halaman.");
-      if (j.pin !== hashPin(pin)) { log("warn", "PIN salah untuk " + j.nama); return fail("PIN salah."); }
+      if (j.pin !== hashPin(pin)) { log("warn", "PIN salah untuk " + j.nama); return fail("PIN salah. Lupa PIN? Minta admin menggantinya."); }
       localStorage.setItem("juri_terakhir", id);
       setSession({ id, nama: j.nama, k: j.kriteria });
       go("juri");
