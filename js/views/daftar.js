@@ -7,16 +7,18 @@ import { KEYS, KRITERIA, MAXJURI, MAXJURI_TOTAL } from "../config.js";
 
 export function renderDaftar(app) {
   const slotCount = {};
-  let pick = null;
+  let pick = null, siap = false;
   app.innerHTML = `${header("Daftar juri baru")}
   <div class="wrap">
     <div class="card">
+      <h2>Daftar juri</h2>
+      <p class="hint" style="margin:2px 0 0">Isi nama, pilih satu kriteria, lalu buat PIN.</p>
       <label for="dn">Nama lengkap</label><input type="text" id="dn" autocomplete="off">
-      <label>Kriteria yang kamu nilai</label>
-      <div class="krit" id="dk"></div>
+      <label id="dkl">Kriteria yang kamu nilai</label>
+      <div class="krit" id="dk" role="radiogroup" aria-labelledby="dkl"></div>
       <p class="hint">Tiap kriteria maksimal ${MAXJURI} juri. Kriteria yang sudah penuh tidak bisa dipilih.</p>
-      <label for="dp">Buat PIN 4 angka</label><input type="password" id="dp" inputmode="numeric" maxlength="4">
-      <p class="err" id="de" hidden></p>
+      <label for="dp">Buat PIN 4 angka</label><input type="password" id="dp" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+      <p class="err" id="de" role="alert" hidden></p>
       <div style="height:14px"></div>
       <button class="btn" id="dgo">Daftar dan mulai menilai</button>
       <div style="height:8px"></div>
@@ -26,13 +28,15 @@ export function renderDaftar(app) {
 
   const paint = () => {
     $("#dk").innerHTML = KEYS.map(k => {
-      const n = slotCount[k] || 0, full = n >= MAXJURI;
+      const n = slotCount[k] || 0, full = siap && n >= MAXJURI, K = KRITERIA[k];
       return `<label class="${full ? "full" : ""}"><input type="radio" name="kr" value="${k}" ${full ? "disabled" : ""} ${pick === k ? "checked" : ""}>
-        <span>${esc(KRITERIA[k].nama)}</span><span class="cnt">${full ? "Penuh" : n + " / " + MAXJURI + " juri"}</span></label>`;
+        <i class="sw" style="background:${K.warna.main}"></i>
+        <span class="kt"><b>${esc(K.nama)}</b><small>${esc(K.desk)}</small></span>
+        <span class="cnt">${!siap ? "Memuat…" : full ? "Penuh" : n + " / " + MAXJURI}</span></label>`;
     }).join("");
     document.querySelectorAll("input[name=kr]").forEach(r => (r.onchange = () => (pick = r.value)));
   };
-  listen("slot", v => { v = v || {}; KEYS.forEach(k => (slotCount[k] = Object.keys(v[k] || {}).length)); paint(); });
+  listen("slot", v => { v = v || {}; KEYS.forEach(k => (slotCount[k] = Object.keys(v[k] || {}).length)); siap = true; paint(); });
   paint();
 
   $("#dgo").onclick = async () => {
