@@ -1,5 +1,5 @@
 import { go } from "../router.js";
-import { S, clearSession, loadDrafts, saveDrafts } from "../store.js";
+import { S, clearSession, setSession, loadDrafts, saveDrafts } from "../store.js";
 import { KRITERIA, MAXSKOR, PRESET } from "../config.js";
 import { URUTAN as KELAS } from "../rundown.js";
 import { listen, dbSet, TS } from "../fb.js";
@@ -38,6 +38,12 @@ export function renderJuri(app) {
   loadDrafts(S.session.id);
   app.innerHTML = `${header(esc(S.session.nama) + " · " + esc(K.nama), '<button class="out" id="lo">Keluar</button>')}
   <div class="wrap" style="--c:${w.main};--c-on:${w.on};--c-soft:${w.soft}">
+    <div class="card tour" id="tur" hidden><h3>Cara menilai</h3>
+      <ol><li>Pilih kelas yang sedang tampil, atau pakai panah ‹ ›.</li>
+      <li>Ketuk Baik atau Kurang pada poin yang kamu lihat (boleh dilewati).</li>
+      <li>Atur nilai 0–25 dengan − / + atau tombol Nilai cepat.</li>
+      <li>Tekan Simpan final. Nilai terkunci dan hanya admin yang bisa membuka.</li></ol>
+      <button class="btn sm" id="turok">Mengerti</button></div>
     <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div>
       <div class="meter" id="mtr" role="progressbar" aria-label="Kelas yang sudah dinilai" aria-valuemin="0" aria-valuemax="${KELAS.length}"><i></i></div>
       <div class="hint" id="prog"></div></div>
@@ -47,6 +53,22 @@ export function renderJuri(app) {
     <div id="panel"></div>
   </div>`;
   $("#lo").onclick = () => { clearSession(); go("masuk"); };
+
+  /* panduan singkat hanya tampil sekali per perangkat */
+  try { if (!localStorage.getItem("juri_tur")) $("#tur").hidden = false; } catch (e) {}
+  $("#turok").onclick = () => { try { localStorage.setItem("juri_tur", "1"); } catch (e) {} $("#tur").hidden = true; };
+
+  /* data juri dipantau: bila admin menghapus akun atau mengganti kriteria, perangkat ini menyesuaikan sendiri */
+  listen("juri/" + S.session.id, j => {
+    if (j === null) { clearSession(); toast("Akun juri ini sudah dihapus admin."); go("masuk"); return; }
+    if (j && j.kriteria && j.kriteria !== S.session.k && KRITERIA[j.kriteria]) {
+      S.drafts = {}; saveDrafts(); /* draf lama memakai poin kriteria sebelumnya */
+      setSession({ ...S.session, k: j.kriteria }); S.cur = null; S.myScores = {};
+      toast("Admin mengganti kriteria kamu menjadi " + KRITERIA[j.kriteria].nama + ".");
+      go("juri");
+    }
+  });
+
   listen("nilai/" + S.session.id, v => {
     S.myScores = v || {};
     /* pertama kali dibuka: langsung ke kelas pertama (menurut rundown) yang belum dinilai */
