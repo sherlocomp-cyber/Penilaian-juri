@@ -41,10 +41,10 @@ export function renderJuri(app) {
     <div class="card krit-head"><b>${esc(K.nama)}</b><div class="hint">${esc(K.desk)}</div>
       <div class="meter" id="mtr" role="progressbar" aria-label="Kelas yang sudah dinilai" aria-valuemin="0" aria-valuemax="${KELAS.length}"><i></i></div>
       <div class="hint" id="prog"></div></div>
-    <h3 style="margin:4px 2px 2px">Pilih kelas</h3>
-    <div class="hint" style="margin:0 2px 8px">Urutan sesuai rundown. Ketuk kelas mana pun untuk melompat.</div>
-    <div class="grid" id="kg"></div>
-    <div id="panel" style="margin-top:16px"></div>
+    <details class="allcls" id="kd"><summary>Semua kelas · ketuk untuk melompat</summary>
+      <div class="hint" style="margin:0 2px 8px">Urutan sesuai rundown.</div>
+      <div class="grid" id="kg" style="margin-bottom:10px"></div></details>
+    <div id="panel"></div>
   </div>`;
   $("#lo").onclick = () => { clearSession(); go("masuk"); };
   listen("nilai/" + S.session.id, v => {
@@ -67,7 +67,9 @@ function paintGrid() {
     return `<button class="kls ${sudah(k) ? "done" : ""} ${S.cur === k ? "sel" : ""}" data-k="${k}" aria-pressed="${S.cur === k}"><b>${k}</b><span>${label}</span></button>`;
   }).join("");
   g.querySelectorAll(".kls").forEach(b => (b.onclick = () => {
-    S.cur = b.dataset.k; paintGrid(); paintPanel();
+    S.cur = b.dataset.k;
+    const kd = $("#kd"); if (kd) kd.open = false;
+    paintGrid(); paintPanel();
     $("#panel").scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 }
@@ -110,27 +112,43 @@ function paintPanel() {
   const kelas = S.cur, K = KRITERIA[S.session.k];
   const locked = sudah(kelas), d = getDraft(kelas), nx = berikut(kelas);
   const dis = locked ? "disabled" : "";
+  const idx = KELAS.indexOf(kelas);
+  const teksBand = () => "dari " + MAXSKOR + " · " + band(d.skor);
   p.innerHTML = `<div class="card">
-    <div class="phead"><b>Kelas ${kelas}</b><span id="ps">${d.skor}</span></div>
-    ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>` : ""}
-    <div class="score">
-      <button class="arrow" id="dn" aria-label="Kurangi nilai" ${dis}>${IKON.turun}</button>
-      <div class="num"><b id="sv">${d.skor}</b><span>dari ${MAXSKOR}</span></div>
-      <button class="arrow" id="up" aria-label="Tambah nilai" ${dis}>${IKON.naik}</button>
+    <div class="classbar">
+      <button class="nav" id="pv" aria-label="Kelas sebelumnya" ${idx <= 0 ? "disabled" : ""}>‹</button>
+      <div class="cn"><b>Kelas ${kelas}</b><small>${idx + 1} dari ${KELAS.length} menurut rundown</small></div>
+      <button class="nav" id="nxt" aria-label="Kelas berikutnya" ${idx >= KELAS.length - 1 ? "disabled" : ""}>›</button>
     </div>
-    <div class="band" id="bd" role="status">${esc(band(d.skor))}</div>
-    <div class="presets" role="group" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" aria-pressed="false" ${dis}>${v}</button>`).join("")}</div>
-    <label>Tandai yang terlihat (boleh dilewati)</label>
+    ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>
+      <div class="score"><div class="num"><b>${d.skor}</b><span>${esc(teksBand())}</span></div></div>` : ""}
+    <label>Yang kamu lihat (boleh dilewati)</label>
+    <div class="hint" style="margin:-2px 0 8px">Ketuk Baik atau Kurang pada tiap poin. Ketuk lagi untuk membatalkan.</div>
     <div class="chips">${K.ind.map((x, i) => `<div class="ind" role="group" aria-label="${esc(x.l)}"><span class="nm">${esc(x.l)}</span>
       <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "b"}" aria-label="${esc(x.l)}: baik" ${dis}>Baik</button>
       <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "k"}" aria-label="${esc(x.l)}: kurang" ${dis}>Kurang</button></div>`).join("")}</div>
-    <div class="hint" id="sg" style="margin-top:8px"></div>
-    <label>Catatan otomatis</label>
+    ${locked ? "" : `<label>Nilai cepat</label>
+    <div class="presets" role="group" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" aria-pressed="false">${v}</button>`).join("")}</div>
+    <div class="hint" id="sg" style="margin-top:6px"></div>`}
+    <label>Catatan otomatis <span class="hint">(dibuat dari tanda di atas)</span></label>
     <div class="autonote" id="an">${esc(autoText(d))}</div>
     <details class="more" ${d.manual ? "open" : ""}><summary>Tambah catatan sendiri (opsional)</summary>
       <textarea id="mnl" ${dis} placeholder="Tulis catatan tambahan…">${esc(d.manual)}</textarea></details>
-    ${locked ? "" : `<div class="savebar"><button class="btn spot" id="sv2">Simpan${nx ? " dan lanjut ke " + nx : " dan kunci nilai"}</button></div>`}
+    ${locked ? "" : `<div class="dock">
+      <div class="score">
+        <button class="arrow" id="dn" aria-label="Kurangi nilai">${IKON.turun}</button>
+        <div class="num"><b id="sv">${d.skor}</b><span id="bd" role="status">${esc(teksBand())}</span></div>
+        <button class="arrow" id="up" aria-label="Tambah nilai">${IKON.naik}</button>
+      </div>
+      <button class="btn spot" id="sv2">Simpan final · Kelas ${kelas}</button>
+    </div>`}
   </div>`;
+
+  /* pindah kelas dengan panah sebelumnya / berikutnya (berlaku juga untuk kelas yang sudah terkunci) */
+  const pindah = k => { if (!k) return; S.cur = k; paintGrid(); paintPanel(); };
+  $("#pv").onclick = () => pindah(KELAS[idx - 1]);
+  $("#nxt").onclick = () => pindah(KELAS[idx + 1]);
+
   const marks = () => p.querySelectorAll(".presets button").forEach(b => {
     const on = +b.dataset.v === d.skor; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
   });
@@ -139,15 +157,15 @@ function paintPanel() {
 
   const refresh = () => {
     d.dirty = true; saveDrafts();
-    $("#sv").textContent = d.skor; $("#ps").textContent = d.skor;
-    $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
+    $("#sv").textContent = d.skor;
+    $("#an").textContent = autoText(d); $("#bd").textContent = teksBand();
     $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
     marks(); paintGrid(); paintSaran();
   };
   const paintSaran = () => {
     const s = saran(d), e = $("#sg");
     if (!s) { e.textContent = "Tandai minimal 2 poin untuk melihat patokan nilai."; return; }
-    e.innerHTML = `Patokan: ${s.b} Baik dari ${s.n} poin, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
+    e.innerHTML = `Patokan dari poin yang ditandai: ${s.b} Baik dari ${s.n} poin, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
     $("#pk").onclick = () => { d.skor = s.mid; getar(); refresh(); };
   };
   paintSaran();
@@ -166,8 +184,17 @@ function paintPanel() {
     getar(); refresh();
   }));
   $("#mnl").oninput = e => { d.manual = e.target.value; d.dirty = true; saveDrafts(); };
-  $("#sv2").onclick = () => confirmBox("Simpan nilai kelas " + kelas + "?",
-    `Nilai <b>${d.skor}</b> akan terkunci dan tidak bisa diubah kecuali admin membuka kunci.`, "Simpan", async () => {
+
+  /* konfirmasi menampilkan ringkasan; bila juri belum menyentuh apa pun, ditanya ulang agar tidak terkunci tanpa sengaja */
+  $("#sv2").onclick = () => {
+    const tandai = Object.keys(d.ind).length;
+    const polos = !d.dirty && !tandai && !d.manual.trim();
+    const judul = polos ? `Nilai ${d.skor} belum diubah. Tetap simpan Kelas ${kelas}?` : `Simpan nilai Kelas ${kelas}?`;
+    const pesan = (polos
+      ? `Nilai <b>${d.skor}</b> belum kamu ubah dan belum ada poin yang ditandai. `
+      : `Nilai <b>${d.skor}</b> (${esc(band(d.skor))}) · ${tandai} poin ditandai. `)
+      + `Setelah disimpan, nilai terkunci dan hanya admin yang bisa membuka.`;
+    confirmBox(judul, pesan, polos ? "Tetap simpan" : "Simpan final", async () => {
       const tombol = $("#sv2"); if (tombol) tombol.disabled = true;
       const kirim = dbSet(`nilai/${S.session.id}/${kelas}`, {
         skor: d.skor, ind: d.ind, otomatis: autoText(d), manual: d.manual.trim(),
@@ -189,4 +216,5 @@ function paintPanel() {
       } else toast("Kelas " + kelas + " tersimpan" + (nx ? ". Lanjut ke " + nx : ""));
       if (nx) { S.cur = nx; paintGrid(); paintPanel(); $("#panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
     });
+  };
 }
