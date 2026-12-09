@@ -17,6 +17,10 @@ th{background:#E0EDFF}
 details.more{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
 details.more summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44px}
 
+/* progres kelas juri */
+.meter{height:10px;border-radius:6px;background:#fff;border:2px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--c);transition:width .3s}
+
 /* admin: ringkasan angka dan papan peringkat */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
