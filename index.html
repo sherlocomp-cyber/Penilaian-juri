@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a5e">
+<title>Penilaian Juri Pentas Seni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="hint">Memuat aplikasi…</p></div></div>
+<noscript><div class="wrap"><div class="card">Aplikasi ini membutuhkan JavaScript.</div></div></noscript>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script type="module">
+  import("./js/main.js").catch(err => {
+    console.error(err);
+    const card = document.createElement("div");
+    card.className = "wrap";
+    card.innerHTML = '<div class="card"><h2>Gagal memuat aplikasi</h2><p class="err"></p>' +
+      '<p class="hint">Buka lewat alamat https (GitHub Pages) atau server lokal. File index.html tidak bisa dibuka langsung dengan klik dua kali.</p></div>';
+    card.querySelector(".err").textContent = err && err.message ? err.message : String(err);
+    const app = document.getElementById("app"); app.innerHTML = ""; app.appendChild(card);
+  });
+</script>
+</body>
+</html>
