@@ -51,14 +51,27 @@ function getDraft(k) {
   return S.drafts[k];
 }
 
+/* Catatan otomatis: predikat, kelebihan, hal yang perlu ditingkatkan, dan saran latihan. */
 export function autoText(d) {
-  const K = KRITERIA[S.session.k], baik = [], kurang = [];
-  K.ind.forEach((x, i) => { if (d.ind[i] === "b") baik.push(x.b); if (d.ind[i] === "k") kurang.push(x.k); });
+  const K = KRITERIA[S.session.k], baik = [], kurang = [], latih = [];
+  K.ind.forEach((x, i) => {
+    if (d.ind[i] === "b") baik.push(x.b);
+    if (d.ind[i] === "k") { kurang.push(x.k); latih.push(x.l.toLowerCase()); }
+  });
   let t = `${K.nama}: ${band(d.skor)} (${d.skor}/${MAXSKOR}).`;
   if (baik.length) t += `\nSudah baik: ${baik.join("; ")}.`;
-  if (kurang.length) t += `\nPerlu ditingkatkan: ${kurang.join("; ")}.`;
+  if (kurang.length) t += `\nPerlu ditingkatkan: ${kurang.join("; ")}.\nSaran: perbanyak latihan pada ${latih.join(", ")}.`;
   if (!baik.length && !kurang.length) t += `\nTandai poin di atas untuk melengkapi catatan.`;
   return t;
+}
+
+/* Patokan nilai dari perbandingan tanda Baik dan Kurang (keputusan akhir tetap di juri). */
+const RENTANG = [[0.9, 23, 25], [0.7, 20, 22], [0.5, 18, 20], [0.3, 15, 17], [0, 10, 14]];
+function saran(d) {
+  const v = Object.values(d.ind), b = v.filter(x => x === "b").length;
+  if (v.length < 2) return null;
+  const r = b / v.length, [, lo, hi] = RENTANG.find(x => r >= x[0]);
+  return { b, n: v.length, lo, hi, mid: Math.round((lo + hi) / 2) };
 }
 
 function paintPanel() {
@@ -80,6 +93,7 @@ function paintPanel() {
     <div class="chips">${K.ind.map((x, i) => `<div class="ind"><span class="nm">${esc(x.l)}</span>
       <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" ${dis}>Baik</button>
       <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" ${dis}>Kurang</button></div>`).join("")}</div>
+    <div class="hint" id="sg" style="margin-top:8px"></div>
     <label>Catatan otomatis</label>
     <div class="autonote" id="an">${esc(autoText(d))}</div>
     <details class="more" ${d.manual ? "open" : ""}><summary>Tambah catatan sendiri (opsional)</summary>
@@ -95,8 +109,15 @@ function paintPanel() {
     $("#sv").textContent = d.skor; $("#ps").textContent = d.skor;
     $("#an").textContent = autoText(d); $("#bd").textContent = band(d.skor);
     $("#up").disabled = d.skor >= MAXSKOR; $("#dn").disabled = d.skor <= 0;
-    marks(); paintGrid();
+    marks(); paintGrid(); paintSaran();
   };
+  const paintSaran = () => {
+    const s = saran(d), e = $("#sg");
+    if (!s) { e.textContent = "Tandai minimal 2 poin untuk melihat patokan nilai."; return; }
+    e.innerHTML = `Patokan: ${s.b} Baik dari ${s.n} poin, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
+    $("#pk").onclick = () => { d.skor = s.mid; refresh(); };
+  };
+  paintSaran();
   $("#up").disabled = d.skor >= MAXSKOR;
   $("#up").onclick = () => { if (d.skor < MAXSKOR) { d.skor++; refresh(); } };
   $("#dn").onclick = () => { if (d.skor > 0) { d.skor--; refresh(); } };
