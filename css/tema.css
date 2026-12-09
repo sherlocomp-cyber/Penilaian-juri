@@ -1,0 +1,19 @@
+/* Tema biru (menimpa style.css). Warna kriteria tetap membedakan tiap juri. */
+:root{--curtain:#1D4ED8;--curtain2:#0EA5E9;--bg:#F1F7FF;--line:#D3E2F7;--ink:#10264A;--mute:#4A5F82;--c:#1D4ED8;--c-soft:#E0EDFF}
+.top{background:radial-gradient(circle at 12% 30%,#FFFFFF33 0 14px,transparent 15px),
+  radial-gradient(circle at 86% 22%,#FFC40055 0 20px,transparent 21px),
+  radial-gradient(circle at 70% 85%,#FFFFFF2B 0 12px,transparent 13px),
+  linear-gradient(135deg,var(--curtain),var(--curtain2))}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline-color:#1D4ED8}
+input[type=text],input[type=password],input[type=tel],select,textarea{background:#fff}
+.autonote{background:#F7FAFF}
+th{background:#E0EDFF}
+.btn,.arrow{box-shadow:0 3px 0 rgba(16,38,74,.25)}
+.toast{background:#10264A}
+.modal{background:rgba(16,38,74,.55)}
+/* kepala panel lekat: kelas dan nilai selalu terlihat saat menggulir */
+.phead{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;
+  background:var(--c);color:var(--c-on);border-radius:14px;padding:10px 16px;margin:-4px 0 12px;font-family:'Fredoka',sans-serif;font-size:1.15rem}
+.phead span{font-size:1.5rem}
+details.more{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+details.more summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44px}
