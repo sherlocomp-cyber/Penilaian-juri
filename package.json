@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Aplikasi penilaian juri pentas seni (static site + Firebase Realtime DB)",
   "scripts": {
-    "test": "node tests/data.test.js",
+    "test": "node tests/data.test.js && node tests/config.test.js",
     "start": "python3 -m http.server 8080"
   }
 }
