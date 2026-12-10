@@ -6,7 +6,7 @@ Aplikasi web statis (tanpa build) untuk penilaian juri pentas seni kelas 1A–6B
 **Mode debug:** https://sherlocomp-cyber.github.io/Penilaian-juri/?debug=1
 
 ## Aturan penilaian
-- 12 juri, 4 kriteria (Kreativitas, Teknik/Penguasaan, Ekspresi & Penjiwaan, Kekompakan), masing-masing 3 juri.
+- 12 juri, 4 kriteria (Kreativitas, Teknik / Penguasaan, Ekspresi / Riasan, Kekompakan), masing-masing 3 juri.
 - Nilai maksimal 25 per kriteria, mulai 25, naik/turun dengan panah.
 - Catatan otomatis (dari tanda Baik/Kurang per indikator) dan catatan manual.
 - Setelah Simpan, nilai terkunci. Hanya admin yang bisa membuka kunci.
@@ -31,6 +31,7 @@ js/ui.js, js/util.js    komponen UI dan fungsi kecil
 js/views/               masuk.js, daftar.js, juri.js, admin.js
 firebase/database.rules.json   rules siap tempel
 tests/data.test.js      tes logika rekap
+tests/config.test.js    tes konfigurasi kriteria (nama, indikator, warna)
 ```
 
 ## Menjalankan lokal
@@ -80,5 +81,6 @@ Tanpa Firebase Authentication, "juri tidak bisa lihat nilai juri lain" dan "hany
 - [ ] Pindahkan kode admin ke Firebase (`/config/adminHash`)
 
 ## Riwayat
+- 1.10.0: kriteria diperbarui sesuai rumusan baru. Kreativitas (gerakan / cerita, properti, kostum sesuai tema), Teknik / Penguasaan (hafal gerakan, rapi, sesuai irama / alur), Ekspresi / Riasan (penjiwaan, percaya diri, riasan sesuai tema), Kekompakan (keserasian gerak dan perpindahan posisi rapi). Indikator Baik/Kurang disesuaikan satu per butir rumusan. Tambah tes konfigurasi kriteria (tests/config.test.js).
 - 1.9.0: perbaikan UX dari evaluasi pengguna pertama kali. Keluar tidak menghapus draf; PIN bisa ditampilkan; slot dilepas bila daftar gagal; tombol daftar menyebut kriteria; halaman juri memakai bilah kelas, dock nilai lengket, dan konfirmasi simpan berisi ringkasan (nilai yang belum disentuh ditanya ulang); kartu "Cara menilai" sekali tampil; perangkat baru langsung ditawari Daftar; perangkat juri menyesuaikan bila admin mengganti kriteria atau menghapus akun; admin: tab Ringkasan, label Sementara/Final pada peringkat, konfirmasi Kunci, ganti kriteria juri, pembaruan realtime tidak menutup dropdown, tabel detail menjadi kartu di HP.
 - 1.0.0: rilis awal (pendaftaran juri, penilaian, kunci, admin, export, debug mode)
