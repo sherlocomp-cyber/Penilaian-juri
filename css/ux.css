@@ -44,3 +44,11 @@
   table.cards td:not([data-th])::before{display:none}
   table.cards td.n{text-align:left}
 }
+
+/* pilihan tingkat per indikator: nama di atas, empat tombol sama lebar di bawah */
+.ind{flex-wrap:wrap}
+.ind .nm{flex:1 1 100%}
+.ind .opsi{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ind .opsi button{min-width:0;padding:8px 4px;font-size:.82rem;line-height:1.15}
+.ind button.s.on{background:#065F46;border-color:#065F46;color:#fff}
+.ind button.c.on{background:#F59E0B;border-color:#F59E0B;color:#2B1700}
