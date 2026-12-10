@@ -5,6 +5,7 @@ import { URUTAN as KELAS } from "../rundown.js";
 import { listen, dbSet, TS } from "../fb.js";
 import { $, esc, header, toast, confirmBox } from "../ui.js";
 import { band } from "../util.js";
+import { TINGKAT, autoText as buatCatatan, saran } from "../skala.js";
 
 const sudah = k => !!(S.myScores[k] && S.myScores[k].locked);
 /* kelas berikutnya yang belum dinilai menurut urutan rundown, mulai dari kelas sesudah yang sekarang */
@@ -40,7 +41,7 @@ export function renderJuri(app) {
   <div class="wrap" style="--c:${w.main};--c-on:${w.on};--c-soft:${w.soft}">
     <div class="card tour" id="tur" hidden><h3>Cara menilai</h3>
       <ol><li>Pilih kelas yang sedang tampil, atau pakai panah ‹ ›.</li>
-      <li>Ketuk Baik atau Kurang pada poin yang kamu lihat (boleh dilewati).</li>
+      <li>Ketuk tingkat (Sangat baik, Baik, Cukup, Kurang) pada poin yang kamu lihat (boleh dilewati).</li>
       <li>Atur nilai 0–25 dengan − / + atau tombol Nilai cepat.</li>
       <li>Tekan Simpan final. Nilai terkunci dan hanya admin yang bisa membuka.</li></ol>
       <button class="btn sm" id="turok">Mengerti</button></div>
@@ -106,28 +107,8 @@ function getDraft(k) {
   return S.drafts[k];
 }
 
-/* Catatan otomatis: predikat, kelebihan, hal yang perlu ditingkatkan, dan saran latihan. */
-export function autoText(d) {
-  const K = KRITERIA[S.session.k], baik = [], kurang = [], latih = [];
-  K.ind.forEach((x, i) => {
-    if (d.ind[i] === "b") baik.push(x.b);
-    if (d.ind[i] === "k") { kurang.push(x.k); latih.push(x.l.toLowerCase()); }
-  });
-  let t = `${K.nama}: ${band(d.skor)} (${d.skor}/${MAXSKOR}).`;
-  if (baik.length) t += `\nSudah baik: ${baik.join("; ")}.`;
-  if (kurang.length) t += `\nPerlu ditingkatkan: ${kurang.join("; ")}.\nSaran: perbanyak latihan pada ${latih.join(", ")}.`;
-  if (!baik.length && !kurang.length) t += `\nTandai poin di atas untuk melengkapi catatan.`;
-  return t;
-}
-
-/* Patokan nilai dari perbandingan tanda Baik dan Kurang (keputusan akhir tetap di juri). */
-const RENTANG = [[0.9, 23, 25], [0.7, 20, 22], [0.5, 18, 20], [0.3, 15, 17], [0, 10, 14]];
-function saran(d) {
-  const v = Object.values(d.ind), b = v.filter(x => x === "b").length;
-  if (v.length < 2) return null;
-  const r = b / v.length, [, lo, hi] = RENTANG.find(x => r >= x[0]);
-  return { b, n: v.length, lo, hi, mid: Math.round((lo + hi) / 2) };
-}
+/* Catatan otomatis dan patokan nilai: logikanya di js/skala.js (dites). */
+export const autoText = d => buatCatatan(KRITERIA[S.session.k], d);
 
 function paintPanel() {
   const p = $("#panel"); if (!p || !S.cur) return;
@@ -145,10 +126,9 @@ function paintPanel() {
     ${locked ? `<div class="lockbar">Nilai sudah disimpan dan terkunci. Hubungi admin untuk membuka kunci.</div>
       <div class="score"><div class="num"><b>${d.skor}</b><span>${esc(teksBand())}</span></div></div>` : ""}
     <label>Yang kamu lihat (boleh dilewati)</label>
-    <div class="hint" style="margin:-2px 0 8px">Ketuk Baik atau Kurang pada tiap poin. Ketuk lagi untuk membatalkan.</div>
+    <div class="hint" style="margin:-2px 0 8px">Pilih satu tingkat pada tiap poin. Ketuk lagi untuk membatalkan.</div>
     <div class="chips">${K.ind.map((x, i) => `<div class="ind" role="group" aria-label="${esc(x.l)}"><span class="nm">${esc(x.l)}</span>
-      <button class="b ${d.ind[i] === "b" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "b"}" aria-label="${esc(x.l)}: baik" ${dis}>Baik</button>
-      <button class="k ${d.ind[i] === "k" ? "on" : ""}" data-i="${i}" aria-pressed="${d.ind[i] === "k"}" aria-label="${esc(x.l)}: kurang" ${dis}>Kurang</button></div>`).join("")}</div>
+      <div class="opsi">${TINGKAT.map(t => `<button class="${t.id} ${d.ind[i] === t.id ? "on" : ""}" data-i="${i}" data-v="${t.id}" aria-pressed="${d.ind[i] === t.id}" aria-label="${esc(x.l)}: ${t.label.toLowerCase()}" ${dis}>${t.label}</button>`).join("")}</div></div>`).join("")}</div>
     ${locked ? "" : `<label>Nilai cepat</label>
     <div class="presets" role="group" aria-label="Nilai cepat">${PRESET.map(v => `<button data-v="${v}" aria-pressed="false">${v}</button>`).join("")}</div>
     <div class="hint" id="sg" style="margin-top:6px"></div>`}
@@ -187,7 +167,7 @@ function paintPanel() {
   const paintSaran = () => {
     const s = saran(d), e = $("#sg");
     if (!s) { e.textContent = "Tandai minimal 2 poin untuk melihat patokan nilai."; return; }
-    e.innerHTML = `Patokan dari poin yang ditandai: ${s.b} Baik dari ${s.n} poin, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
+    e.innerHTML = `Patokan dari ${s.n} poin yang ditandai, kisaran <b>${s.lo}–${s.hi}</b>. <button class="btn sm ghost" id="pk" style="margin-left:6px">Pakai ${s.mid}</button>`;
     $("#pk").onclick = () => { d.skor = s.mid; getar(); refresh(); };
   };
   paintSaran();
@@ -196,11 +176,11 @@ function paintPanel() {
   tahan($("#dn"), () => { if (d.skor > 0) { d.skor--; getar(); refresh(); } });
   p.querySelectorAll(".presets button").forEach(b => (b.onclick = () => { d.skor = +b.dataset.v; getar(); refresh(); }));
   p.querySelectorAll(".ind button").forEach(b => (b.onclick = () => {
-    const i = b.dataset.i, v = b.classList.contains("b") ? "b" : "k";
+    const i = b.dataset.i, v = b.dataset.v;
     if (d.ind[i] === v) delete d.ind[i]; else d.ind[i] = v;
-    const row = b.parentElement;
-    [["b", ".b"], ["k", ".k"]].forEach(([nilai, sel]) => {
-      const t = row.querySelector(sel), on = d.ind[i] === nilai;
+    const row = b.closest(".ind");
+    row.querySelectorAll("button").forEach(t => {
+      const on = d.ind[i] === t.dataset.v;
       t.classList.toggle("on", on); t.setAttribute("aria-pressed", on);
     });
     getar(); refresh();
